@@ -70,10 +70,12 @@ kbd{display:inline-block;min-width:22px;padding:1px 5px;border:1px solid #ffffff
 .bar{height:6px;background:#17354a18;border-radius:10px;overflow:hidden}
 #next-progress{height:100%;width:0;background:#e5a52d;border-radius:10px;transition:width .15s}
 .progress.full #next-progress{background:#2e9d5b}
-.banner{top:20%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;text-align:center;background:#17354aed;color:white;padding:12px 28px;border-radius:18px;border-bottom:4px solid var(--line,#f2c230);box-shadow:0 8px 25px #17354a30}
+.notifications{top:max(140px,18%);left:5%;right:5%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(84px,auto) auto;gap:20px;justify-items:center;align-items:start;pointer-events:none}
+.hud .notifications>*{position:relative;grid-column:1}
+.banner{grid-row:1;width:max-content;max-width:100%;overflow-wrap:anywhere;text-align:center;background:#17354aed;color:white;padding:12px 28px;border-radius:18px;border-bottom:4px solid var(--line,#f2c230);box-shadow:0 8px 25px #17354a30}
 .banner small{display:block;text-transform:uppercase;letter-spacing:.15em;font-size:11px;font-weight:800;opacity:.8}
 .banner strong{display:block;font-size:30px;line-height:1.15;margin-top:3px}
-.popup{top:46%;left:50%;transform:translate(-50%,-50%);font-weight:900;font-size:20px;color:#fff;text-shadow:0 2px 4px #17354a,0 0 8px #17354a;white-space:nowrap}
+.popup{grid-row:2;max-width:100%;text-align:center;font-weight:900;font-size:20px;line-height:1.25;color:#fff;background:#17354ad9;padding:6px 14px;border-radius:12px;white-space:normal;overflow-wrap:anywhere}
 .honkbtn{position:fixed;z-index:4;right:16px;bottom:max(18px,env(safe-area-inset-bottom));width:78px;height:78px;border-radius:50%;border:3px solid #fff;background:#f2c230;color:#17354a;font-weight:900;font-size:13px;box-shadow:0 5px 0 #b98a12,0 8px 22px #17354a40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1}
 .honkbtn span{font-size:24px}
 .honkbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #b98a12}
@@ -121,8 +123,11 @@ h2{font-size:36px;line-height:1;letter-spacing:-.03em}
  .hint{font-size:11px;padding:8px 10px}
  .progress{width:150px;padding:8px 10px}
  .progress-row{font-size:9px;white-space:nowrap}
- .banner{top:19%;padding:9px 20px}
- .banner strong{font-size:25px}
+ .notifications{top:calc(122px + env(safe-area-inset-top));gap:16px;grid-template-rows:minmax(88px,auto) auto}
+ .banner{padding:9px 16px}
+ .banner small{letter-spacing:.06em;line-height:1.3}
+ .popup{font-size:17px;padding:5px 12px}
+ .banner strong{font-size:23px}
  .overlay{align-items:flex-end;padding:12px 12px max(12px,env(safe-area-inset-bottom));background:linear-gradient(0deg,#102d4399,#102d4300 80%)}
  .card{width:100%;margin:0;padding:20px;border-radius:23px;max-height:calc(100dvh - 24px);overflow:auto}
  .overlay.center{align-items:center;background:#102d4370}
@@ -191,8 +196,10 @@ h2{font-size:36px;line-height:1;letter-spacing:-.03em}
  </div>
  <div class="linebadge"><i class="dot"></i><span id="route-name">Ruta: Sopocachi</span></div>
  <div class="collect"><span>Pasaje <b id="fare">0 Bs</b></span><span>A bordo <b id="onboard">0/6</b><span class="seats" id="seats"><i></i><i></i><i></i><i></i><i></i><i></i></span></span></div>
- <div class="banner" id="banner" hidden aria-live="polite"><small id="banner-sub"></small><strong id="banner-title"></strong></div>
- <div class="popup" id="popup" hidden></div>
+ <div class="notifications" id="notifications">
+  <div class="banner" id="banner" hidden aria-live="polite"><small id="banner-sub"></small><strong id="banner-title"></strong></div>
+  <div class="popup" id="popup" hidden></div>
+ </div>
  <div class="bottom">
   <div class="hint"><span class="desktop-only"><kbd>←</kbd> <kbd>→</kbd> o <kbd>A</kbd><kbd>D</kbd> carril · <kbd>Espacio</kbd> bocina · <kbd>P</kbd> pausa</span><span class="mobile-only">Desliza ← → para cambiar de carril<br>Toca la pantalla o el botón para tocar la bocina</span></div>
   <div class="progress" id="progress"><div class="progress-row"><span id="progress-label">Minibús</span><span id="next-dist">0/6</span></div><div class="bar"><div id="next-progress"></div></div></div>
@@ -1020,7 +1027,6 @@ function generate(){
    game.stopS=st;addEntity('stop',st,0);
    // keep the stop area clear
    for(const e of entities)if(e.kind!=='stop'&&e.s>st-28&&e.s<st+22){e.done=true;e.obj.visible=false;}
-   announce('Minibús lleno','¡A la parada!',2.2);
  }
 }
 function setRoute(i){
@@ -1034,8 +1040,12 @@ function setRoute(i){
 function announce(sub,title,duration=2.4){
  $('banner-sub').textContent=sub;$('banner-title').textContent=title;
  $('banner').hidden=false;game.banner=duration;
+ const p=$('popup');p.hidden=true;p.textContent='';game.popup=0;
 }
-function popup(text){$('popup').textContent=text;$('popup').hidden=false;game.popup=1.0;}
+function popup(text){
+ const p=$('popup');
+ p.textContent='';p.textContent=text;p.hidden=false;game.popup=1.0;
+}
 function resetWorld(){
  clearDynamic();
  Object.assign(game,{dist:0,time:0,speed:17,baseSpeed:17,lane:1,x:0,bonus:0,score:0,fare:0,passengers:0,onboard:0,full:false,route:0,delivered:0,nextRow:60,safe:1,rows:0,banner:0,popup:0,shake:0,overAt:0,honkT:0,honkCd:0,bump:0,stopS:null});
@@ -1153,13 +1163,13 @@ function step(dt){
        const reach=e.side?3.3:1.35;
        if(Math.abs(game.x-px)<reach){
          e.done=true;e.obj.visible=false;
-         if(game.full){popup('¡Minibús lleno!');continue;}
+         if(game.full){if(game.banner<=0)popup('¡Minibús lleno! Ve a la parada');continue;}
          game.passengers++;game.onboard++;game.fare+=FARE;game.bonus+=20;
          sound('fare');burst(e.obj.position.clone().setY(e.obj.position.y+1),'passenger');
          popup('+'+fmtBs(FARE)+' · ¡Pasajero a bordo!');
          if(game.onboard>=CAPACITY){
            game.full=true;game.bonus+=50;sound('full');
-           popup('¡Minibús lleno! +50 · ve a la parada');
+           announce('Minibús lleno · +50','¡A la parada!',2.2);
          }
        }
      }
